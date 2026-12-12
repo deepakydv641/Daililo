@@ -1,0 +1,48 @@
+// use prisma-8
+
+model User {
+  id        String             @id @onCreate(uuid())
+  name      String
+  email     String             @unique
+  password  String
+  createdAt DateTime           @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  categories   Category[]
+  dailyTargets DailyTarget[]
+}
+
+model Category {
+  id        String   @id @onCreate(uuid())
+  name      String
+  color     String?
+  createdAt DateTime @default(now()) @onCreate(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  dailyTargets DailyTarget[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model DailyTarget {
+  id          String             @id @onCreate(uuid())
+  title       String
+  description String?
+  date        DateTime
+  isCompleted Boolean            @default(false)
+  completedAt DateTime?
+  createdAt   DateTime           @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  userId     String
+  categoryId String?
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, date])
+  @@index([categoryId])
+}

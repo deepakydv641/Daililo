@@ -1,17 +1,40 @@
-import express, { type Request, type Response } from 'express';
+import 'dotenv/config';
+import express from 'express';
+import { db } from './prisma/db.js';
 
 const app = express();
-const PORT = 5000;
+app.use(express.json());
 
-// Health check route
-app.get('/api/health', (req: Request, res: Response) => {
-  res.status(200).json({ 
-    status: 'ok', 
-    message: 'Backend is running smoothly!' 
-  });
+// GET: fetch all users (excluding passwords)
+app.get('/users', async (_req, res) => {
+  try {
+    const users = await db.orm.public.User.select('id', 'email', 'name').all();
+    res.json(users);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch users' });
+  }
 });
 
-// Start server
-app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`);
+// POST: create a user
+app.post('/users', async (req, res) => {
+  try {
+    const { email, password, name } = req.body;
+
+    // Note: Hash `password` (e.g., with bcrypt) before saving in production
+    const newUser = await db.orm.public.User.create({
+      email,
+      password,
+      name,
+    });
+
+    // Omit password from the response
+    const { password: _password, ...safeUser } = newUser;
+    res.status(201).json(safeUser);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to create user' });
+  }
+});
+
+app.listen(3000, () => {
+  console.log('Server running on http://localhost:3000');
 });
